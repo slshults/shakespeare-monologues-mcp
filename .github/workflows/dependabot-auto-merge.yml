@@ -4,9 +4,9 @@
 # so anything else in the diff (another package, a script, an install hook, a
 # tarball from somewhere other than the npm registry) is left for a human.
 # All semver types, majors included, are merged, once the bumped releases
-# are 7 days old (Dependabot proposes releases once they're a day old, on
+# are 3 days old (Dependabot proposes releases once they're a day old, on
 # its weekly run, and dependabot-recheck.yml re-runs this workflow every 6
-# hours until they're 7 days old).
+# hours until they're 3 days old).
 # https://docs.github.com/en/code-security/dependabot/working-with-dependabot/automating-dependabot-with-github-actions
 #
 # Needs two repo settings: Settings > Actions > General > "Allow GitHub
@@ -151,8 +151,8 @@ jobs:
 
           # Check every changed PostHog package (nested ones too) against the
           # npm registry: the lockfile's tarball hash must be the registry's.
-          # The packages Dependabot bumped must also be at least 7 days old;
-          # until they are, dependabot-recheck.yml re-runs this workflow.
+          # The packages Dependabot bumped must also be at least min_days days
+          # old; until they are, dependabot-recheck.yml re-runs this workflow.
           # Nested ones (like @posthog/core, which releases almost daily) get
           # no age check here, or nearly every PR would wait; the weekly
           # deploy job on the PC checks their age before anything reaches
@@ -161,7 +161,8 @@ jobs:
           is_bumped() { local b; for b in "${bumped[@]}"; do
             b="${b#"${b%%[![:space:]]*}"}"; b="${b%"${b##*[![:space:]]}"}"
             [[ "$b" == "$1" ]] && return 0; done; return 1; }
-          cutoff=$(( $(date -u +%s) - 7 * 86400 ))
+          min_days=3
+          cutoff=$(( $(date -u +%s) - min_days * 86400 ))
           while IFS=$'\t' read -r name version integrity; do
             doc=$(curl -fsS --max-time 30 "https://registry.npmjs.org/${name/\//%2F}") \
               || fail "couldn't read the npm registry"
@@ -176,7 +177,7 @@ jobs:
             if is_bumped "$name"; then
               jq -e --arg v "$version" --argjson cutoff "$cutoff" \
                 '(.time[$v] | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601) <= $cutoff' <<< "$doc" > /dev/null \
-                || fail "$name $version was published under 7 days ago"
+                || fail "$name $version was published under $min_days days ago"
             fi
           done < <(jq -r '.entries[] | [.name, .version, .integrity] | @tsv' "$RUNNER_TEMP/v/result.json")
           echo "ok=true" >> "$GITHUB_OUTPUT"

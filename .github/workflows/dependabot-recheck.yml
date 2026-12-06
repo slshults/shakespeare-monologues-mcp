@@ -1,9 +1,9 @@
 # Re-runs the Dependabot auto-merge check on open Dependabot PRs that are
 # still waiting. Dependabot proposes PostHog releases once they're a day old
 # (on its weekly Monday run), but
-# dependabot-auto-merge.yml only merges releases at least 7 days old, and
+# dependabot-auto-merge.yml only merges releases at least 3 days old, and
 # nothing else runs it again once the PR is open. This does, every 6 hours,
-# so a PR merges within 6 hours of its release turning 7 days old.
+# so a PR merges within 6 hours of its release turning 3 days old.
 #
 # It only asks GitHub to re-run that workflow's latest run for the PR's
 # current commit. A re-run keeps the original run's event, its workflow file
